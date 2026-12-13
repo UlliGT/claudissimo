@@ -39,7 +39,7 @@ action_check() {
     while read -r sid first; do [ -n "$sid" ] && dead_since[$sid]="$first"; done < "$state_dir/dead_since"
   fi
 
-  local total=0 dead=0 restarting=0 dead_names="" restarting_names="" agents_json id name pid started
+  local total=0 dead=0 restarting=0 paused=0 dead_names="" restarting_names="" agents_json id name pid started
   if ! agents_json="$(claude agents --json --all 2>/dev/null)" || ! jq -e 'type == "array"' <<< "$agents_json" >/dev/null 2>&1; then
     warn+=("could not list sessions (claude agents failed)")
     agents_json='[]'
@@ -47,7 +47,9 @@ action_check() {
   while IFS=$'\t' read -r id name pid started; do
     [ -n "$id" ] || continue
     total=$((total + 1))
-    if ! is_claude_pid_alive "$pid"; then
+    if is_paused "$id" && ! is_claude_pid_alive "$pid"; then
+      paused=$((paused + 1))
+    elif ! is_claude_pid_alive "$pid"; then
       # a session started in the last two minutes may not have its pid yet
       if [ -n "$started" ] && [ $((now - started / 1000)) -lt 120 ]; then
         continue
@@ -121,7 +123,7 @@ action_check() {
     fi
   done < <(list_task_names)
 
-  local perf="sessions=$total sessions_dead=$dead sessions_restarting=$restarting login_days=${A_LOGIN_DAYS:-U} auth_failures=$A_RECENT_FAILS"
+  local perf="sessions=$total sessions_dead=$dead sessions_restarting=$restarting sessions_paused=$paused login_days=${A_LOGIN_DAYS:-U} auth_failures=$A_RECENT_FAILS"
   local msg code label
   if [ "${#crit[@]}" -gt 0 ]; then
     code=2; label="CRITICAL"
@@ -131,7 +133,8 @@ action_check() {
     msg="$(IFS=';'; echo "${warn[*]}")"
   else
     code=0; label="OK"
-    msg="$total sessions alive, login valid for ${A_LOGIN_DAYS:-?} days"
+    msg="$((total - paused)) sessions alive, login valid for ${A_LOGIN_DAYS:-?} days"
+    [ "$paused" -gt 0 ] && msg="$((total - paused)) sessions alive, $paused paused, login valid for ${A_LOGIN_DAYS:-?} days"
     [ "$restarting" -gt 0 ] && msg="$total sessions, $restarting restarting (idle-retired, the revive timer brings them back):$restarting_names; login valid for ${A_LOGIN_DAYS:-?} days"
   fi
   printf 'claudissimo %s - %s | %s\n' "$label" "$msg" "$perf"

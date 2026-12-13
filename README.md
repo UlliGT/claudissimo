@@ -18,7 +18,7 @@ session being open or even alive.
 
 Shows a numbered menu grouped into three submenus — **Setup &
 maintenance** (initial setup, status, update, monitoring), **Projects** (create,
-delete), **Sessions** (revive, remove, start, scheduled tasks) — plus
+delete), **Sessions** (revive, pause, resume, start, delete, scheduled tasks) — plus
 Info, all in the same terminal, no curses UI. The first line under the
 title always says until when your Claude login is valid. Status opens its own
 further submenu so you can look at projects, background sessions, the
@@ -35,7 +35,9 @@ scripting, e.g. in a cron job:
     bin/claudissimo new
     bin/claudissimo delete   # still asks you to re-type the project name
     bin/claudissimo revive
-    bin/claudissimo remove
+    bin/claudissimo pause
+    bin/claudissimo resume
+    bin/claudissimo remove   # permanently delete a session
     bin/claudissimo start
     bin/claudissimo task [add|list|edit|run|remove]
     bin/claudissimo auth [login|restart]
@@ -48,7 +50,7 @@ Projects live under `~/claude-projects` by default; override with
 
 ## Functions
 
-This tool offers twelve actions through a one-line interactive menu — no
+This tool offers thirteen actions through a one-line interactive menu — no
 curses UI, output stays in your normal scrollback:
 
 1. **Initial setup** — installs the pieces needed to run background sessions
@@ -117,18 +119,20 @@ curses UI, output stays in your normal scrollback:
    `OnUnitActiveSec`'s reference point (it only lives in the current
    systemd user instance), so every scheduled task would otherwise sit
    idle after a reboot until manually restarted.
-7. **Remove session** — lists sessions and lets you pick one to delete
-   from Claude Code's own list (`claude rm`) — not just stop it. A
-   merely stopped session is still listed and still gets picked up and
-   respawned by the revive script/timer; this is the documented way to
-   make one stay gone. `claude rm` deletes the conversation transcript
-   from disk — not a soft delete, unrecoverable, verified. Project
-   memory (`~/.claude/projects/.../memory/`) lives separately by path
-   and survives, so a future session in that folder still has it, just
-   not that conversation. Warns first if it's the only session pointed
-   at its project folder, since removing it leaves that project with no
-   background session at all.
-8. **Start session** — starts a background session in a project
+7. **Pause / resume session** — Stops a session for a while and keeps it
+   stopped, also across reboots, until you resume it; the conversation
+   is kept. A plain `claude stop` doesn't last, because the revive timer
+   brings every dead session back within minutes, so pausing also leaves
+   a marker that the revive script, `status` and `check` respect
+   (`check` reports it as paused, not dead). Warns if the session is
+   working right now. If a paused session is woken from elsewhere, the
+   pause ends.
+8. **Permanently delete session (but keep the project)** — Removes the
+   session and its conversation for good (`claude rm`); the project
+   folder, its files and its memory (`~/.claude/projects/.../memory/`)
+   stay. This cannot be undone. Warns first if it's the only session of
+   its project. To only stop a session for a while, use Pause instead.
+9. **Start session** — starts a background session in a project
    directory that already exists but has no session left (the last one
    got removed or never came back). Unlike `new`, doesn't touch git,
    `settings.local.json`, or the trust prompt — the project already
@@ -137,7 +141,7 @@ curses UI, output stays in your normal scrollback:
    second session edits the exact same files directly, no worktree
    isolation; Claude Code's own docs don't protect against two
    sessions editing the same file concurrently.
-9. **Scheduled tasks** — add, list, edit, run now, or remove a recurring
+10. **Scheduled tasks** — add, list, edit, run now, or remove a recurring
    one-shot task: a systemd timer running `claude -p` (non-interactive,
    prompt piped via stdin — no shell-quoting issues) on a fixed
    interval in a chosen project. Same proven pattern as the revive
@@ -154,7 +158,7 @@ curses UI, output stays in your normal scrollback:
    (refuses if it's already running); that counts as a run, so the next
    scheduled one moves to now plus the interval.
 
-10. **Authentication** — Found under Status > Authentication in the
+11. **Authentication** — Found under Status > Authentication in the
     menu. The stored claude.ai login has a hard time limit of about four
     weeks that cannot be renewed, so the main menu always shows the date
     it is valid until and turns into a warning seven days before (and
@@ -175,7 +179,7 @@ curses UI, output stays in your normal scrollback:
     show up under Remote Control. Not verified: that signing in again
     shortly before the date resets the four weeks, and the whole
     sign-in-and-restart path with an already expired login.
-11. **Check** — For your monitoring: one line, Nagios-style exit code (0
+12. **Check** — For your monitoring: one line, Nagios-style exit code (0
     OK, 1 WARNING, 2 CRITICAL) plus performance data, e.g. `claudissimo
     OK - 7 sessions alive, login valid for 27 days | sessions=7 …`.
     Critical: a session whose pid has no running claude process for more
@@ -195,7 +199,7 @@ curses UI, output stays in your normal scrollback:
     an hour, and again on every push while the last one failed. Runs
     fine over SSH from a non-login shell; `--push` additionally sends
     the result to the targets set up under Monitoring.
-12. **Monitoring** — Pushes the result of `check` to Uptime Kuma (push
+13. **Monitoring** — Pushes the result of `check` to Uptime Kuma (push
     monitor) and/or a webhook (JSON POST; any receiver works, e.g. Home
     Assistant) on a systemd timer, set up from the menu: Setup &
     maintenance > Monitoring. Push on purpose: if the host or the timer

@@ -6,7 +6,9 @@
 # first if it's the only session pointed at its project folder.
 
 action_remove_session() {
-  log_info "=== Remove session ==="
+  log_info "=== Permanently delete session (keeps the project) ==="
+  log_info "Deletes the session and its conversation for good. Project files and memory stay."
+  log_info "To only stop it for a while, use 'Pause session' instead."
 
   if ! require_cmd claude || ! require_cmd jq; then
     log_err "claude or jq not available"
@@ -31,7 +33,7 @@ action_remove_session() {
     done
 
   local id
-  read -r -p "Session id to remove (empty to cancel/back): " id
+  read -r -p "Session id to delete (empty to cancel/back): " id
   if [ -z "$id" ]; then
     log_skip "cancelled"
     return 0
@@ -61,7 +63,7 @@ action_remove_session() {
   fi
 
   local confirm
-  read -r -p "Remove session $id? [y/N] " confirm
+  read -r -p "Permanently delete session $id and its conversation? [y/N] " confirm
   if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
     log_skip "cancelled"
     return 0
@@ -71,5 +73,6 @@ action_remove_session() {
     claude stop "$id" 2>/dev/null || true
   fi
   claude rm "$id"
-  log_ok "removed $id"
+  rm -f "${PAUSE_DIR:?}/$id"
+  log_ok "deleted $id"
 }

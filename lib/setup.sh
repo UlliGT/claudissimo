@@ -13,7 +13,16 @@ revive_script_content() {
 sleep 20
 export PATH=$HOME/.local/bin:/usr/bin:/bin
 claude agents --json --all | jq -r '.[] | "\(.id) \(.pid // 0)"' | while read -r id pid; do
-  if [ "$pid" -gt 0 ] && grep -qa claude "/proc/$pid/cmdline" 2>/dev/null; then
+  paused="$HOME/.local/state/claudissimo/paused/$id"
+  if [ -e "$paused" ]; then
+    # running again although paused (woken from elsewhere): the pause is over
+    if [ "$pid" -gt 0 ] && grep -qa claude "/proc/$pid/cmdline" 2>/dev/null \
+       && [ $(( $(date +%s) - $(stat -c %Y "$paused") )) -gt 120 ]; then
+      rm -f "$paused"
+    else
+      echo "$id paused, left alone"
+    fi
+  elif [ "$pid" -gt 0 ] && grep -qa claude "/proc/$pid/cmdline" 2>/dev/null; then
     echo "$id already running (pid $pid)"
   else
     echo "$id being revived"

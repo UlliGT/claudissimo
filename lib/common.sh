@@ -42,3 +42,7 @@ unit_is_running() {
     *) return 1 ;;
   esac
 }
+
+# Marker files of paused sessions (see lib/pause.sh).
+PAUSE_DIR="${CLAUDISSIMO_STATE_DIR:-$HOME/.local/state/claudissimo}/paused"
+is_paused() { [ -e "$PAUSE_DIR/$1" ]; }

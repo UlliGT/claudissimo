@@ -60,6 +60,7 @@ status_agents() {
       | while IFS=$'\t' read -r id state pid cwd; do
           local alive="dead"
           is_claude_pid_alive "$pid" && alive="alive"
+          is_paused "$id" && alive="paused"
           local proj="$cwd" flags=""
           case "$cwd" in
             "$PROJECTS_ROOT"/*) proj="${cwd#"$PROJECTS_ROOT"/}" ;;
