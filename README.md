@@ -18,7 +18,7 @@ session being open or even alive.
 
 Shows a numbered menu grouped into three submenus — **Setup &
 maintenance** (initial setup, status, update, monitoring), **Projects** (create,
-delete), **Sessions** (revive, pause, resume, start, delete, scheduled tasks) — plus
+delete), **Sessions** (revive, start, pause, resume, delete, scheduled tasks) — plus
 Info, all in the same terminal, no curses UI. The first line under the
 title always says until when your Claude login is valid. Status opens its own
 further submenu so you can look at projects, background sessions, the

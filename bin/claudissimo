@@ -437,18 +437,18 @@ sessions_menu() {
   while true; do
     printf '\nSessions\n'
     printf '  1) Revive dead sessions\n'
-    printf '  2) Pause session\n'
-    printf '  3) Resume paused session\n'
-    printf '  4) Start session (existing project)\n'
+    printf '  2) Start session (existing project)\n'
+    printf '  3) Pause session\n'
+    printf '  4) Resume paused session\n'
     printf '  5) Permanently delete session (but keep the project)\n'
     printf '  6) Scheduled tasks\n'
     printf '  b) Back\n'
     read -r -p 'Choose: ' choice
     case "$choice" in
       1) run_revive ;;
-      2) run_pause ;;
-      3) run_resume ;;
-      4) run_start ;;
+      2) run_start ;;
+      3) run_pause ;;
+      4) run_resume ;;
       5) run_remove ;;
       6) tasks_menu ;;
       b|B) break ;;
